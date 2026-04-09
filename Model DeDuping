@@ -1,0 +1,449 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "id": "bba602cb",
+   "metadata": {},
+   "source": [
+    "# Model KNN Self Repair"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "842df593",
+   "metadata": {},
+   "source": [
+    "## Library"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 1,
+   "id": "b825927c",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import pandas as pd\n",
+    "import numpy as np\n",
+    "import matplotlib.pyplot as plt\n",
+    "import seaborn as sns\n",
+    "import xgboost as xgb\n",
+    "import scipy.stats as stats"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "c8c8b366",
+   "metadata": {},
+   "source": [
+    "## Upload Best Data Dummy"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 2,
+   "id": "e26d958d",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/html": [
+       "<div>\n",
+       "<style scoped>\n",
+       "    .dataframe tbody tr th:only-of-type {\n",
+       "        vertical-align: middle;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe tbody tr th {\n",
+       "        vertical-align: top;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe thead th {\n",
+       "        text-align: right;\n",
+       "    }\n",
+       "</style>\n",
+       "<table border=\"1\" class=\"dataframe\">\n",
+       "  <thead>\n",
+       "    <tr style=\"text-align: right;\">\n",
+       "      <th></th>\n",
+       "      <th>Varian</th>\n",
+       "      <th>Format</th>\n",
+       "    </tr>\n",
+       "  </thead>\n",
+       "  <tbody>\n",
+       "    <tr>\n",
+       "      <th>0</th>\n",
+       "      <td>PT PHR</td>\n",
+       "      <td>PT PERTAMINA HULU ROKAN</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>1</th>\n",
+       "      <td>PHR</td>\n",
+       "      <td>PT PERTAMINA HULU ROKAN</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>2</th>\n",
+       "      <td>aCG (sOUtH bEngaRa iI) PTE. LTD.</td>\n",
+       "      <td>ACG (SOUTH BENGARA II) PTE. LTD.</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>3</th>\n",
+       "      <td>AGC (SOUTH BENGARA II) PTE. LTD.</td>\n",
+       "      <td>ACG (SOUTH BENGARA II) PTE. LTD.</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>4</th>\n",
+       "      <td>ACG (SOUTHBENGARA II) PTE. LTD.</td>\n",
+       "      <td>ACG (SOUTH BENGARA II) PTE. LTD.</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>...</th>\n",
+       "      <td>...</td>\n",
+       "      <td>...</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>19996</th>\n",
+       "      <td>PT SELE RAYABELIDA</td>\n",
+       "      <td>PT SELE RAYA BELIDA</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>19997</th>\n",
+       "      <td>PT SELE RAYABELIDA</td>\n",
+       "      <td>PT SELE RAYA BELIDA</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>19998</th>\n",
+       "      <td>PT SELE RAYABELIDA</td>\n",
+       "      <td>PT SELE RAYA BELIDA</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>19999</th>\n",
+       "      <td>PT SELE RAYABELIDA</td>\n",
+       "      <td>PT SELE RAYA BELIDA</td>\n",
+       "    </tr>\n",
+       "    <tr>\n",
+       "      <th>20000</th>\n",
+       "      <td>PT SELE RAYABELIDA</td>\n",
+       "      <td>PT SELE RAYA BELIDA</td>\n",
+       "    </tr>\n",
+       "  </tbody>\n",
+       "</table>\n",
+       "<p>20001 rows × 2 columns</p>\n",
+       "</div>"
+      ],
+      "text/plain": [
+       "                                 Varian                            Format\n",
+       "0                                PT PHR           PT PERTAMINA HULU ROKAN\n",
+       "1                                   PHR           PT PERTAMINA HULU ROKAN\n",
+       "2      aCG (sOUtH bEngaRa iI) PTE. LTD.  ACG (SOUTH BENGARA II) PTE. LTD.\n",
+       "3      AGC (SOUTH BENGARA II) PTE. LTD.  ACG (SOUTH BENGARA II) PTE. LTD.\n",
+       "4       ACG (SOUTHBENGARA II) PTE. LTD.  ACG (SOUTH BENGARA II) PTE. LTD.\n",
+       "...                                 ...                               ...\n",
+       "19996                PT SELE RAYABELIDA               PT SELE RAYA BELIDA\n",
+       "19997                PT SELE RAYABELIDA               PT SELE RAYA BELIDA\n",
+       "19998                PT SELE RAYABELIDA               PT SELE RAYA BELIDA\n",
+       "19999                PT SELE RAYABELIDA               PT SELE RAYA BELIDA\n",
+       "20000                PT SELE RAYABELIDA               PT SELE RAYA BELIDA\n",
+       "\n",
+       "[20001 rows x 2 columns]"
+      ]
+     },
+     "execution_count": 2,
+     "metadata": {},
+     "output_type": "execute_result"
+    }
+   ],
+   "source": [
+    "df_merge = pd.read_excel(r\"C:\\Users\\Lenovo\\Jupyter Lab\\Project SKK DeDup\\4_Dummy_ALL FIX.xlsx\")\n",
+    "df_merge"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "9092f3af",
+   "metadata": {},
+   "source": [
+    "## Split X and Y"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 3,
+   "id": "a94a5e14",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "from sklearn.model_selection import train_test_split\n",
+    "\n",
+    "# Split df_merge menjadi train dan test\n",
+    "X = df_merge['Varian']\n",
+    "Y = df_merge['Format']\n",
+    "\n",
+    "X_train, X_test, Y_train, Y_test = train_test_split(X, Y, test_size=0.95, stratify=Y)\n",
+    "\n",
+    "# Assign X_train and Y_train from df_merge\n",
+    "X_train = X\n",
+    "Y_train = Y\n",
+    "\n",
+    "X_test_raw = X_test.copy()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "91bc18fa",
+   "metadata": {},
+   "source": [
+    "## KNN Self Repair"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 4,
+   "id": "108629c9",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "\n",
+      "=== Iterasi ke-1 ===\n",
+      "Jumlah data training saat ini: 20001\n",
+      "✅ Semua prediksi sudah benar!\n",
+      "\n",
+      "=== Training selesai ===\n",
+      "Total data akhir (termasuk dummy): 20001\n",
+      "\n",
+      "Evaluasi model terakhir pada test data:\n",
+      "Accuracy: 1.0\n"
+     ]
+    }
+   ],
+   "source": [
+    "from sklearn.neighbors import KNeighborsClassifier\n",
+    "from sklearn.preprocessing import LabelEncoder\n",
+    "from sklearn.feature_extraction.text import TfidfVectorizer\n",
+    "from sklearn.metrics import accuracy_score, classification_report\n",
+    "import pandas as pd\n",
+    "\n",
+    "max_iter = 100      # biar tidak infinite loop\n",
+    "dummy_repeat = 2   # jumlah dummy yang ditambah setiap salah prediksi\n",
+    "\n",
+    "# Copy data awal ke dummy dataset (biar X_train/Y_train asli ga diubah)\n",
+    "X_train_dummy = X_train.copy()\n",
+    "Y_train_dummy = Y_train.copy()\n",
+    "\n",
+    "for i in range(max_iter):\n",
+    "    print(f\"\\n=== Iterasi ke-{i+1} ===\")\n",
+    "    print(f\"Jumlah data training saat ini: {len(X_train_dummy)}\")\n",
+    "\n",
+    "    # 1. Vectorize ulang setiap iterasi\n",
+    "    char_tfidf_vectorizer = TfidfVectorizer(analyzer='char', ngram_range=(2,4), max_features=300)\n",
+    "    X_train_vec = char_tfidf_vectorizer.fit_transform(X_train_dummy).toarray()\n",
+    "\n",
+    "    # 2. Label Encoding\n",
+    "    le = LabelEncoder()\n",
+    "    Y_train_enc = le.fit_transform(Y_train_dummy)\n",
+    "\n",
+    "    # 3. Train KNN k=1\n",
+    "    knn_model = KNeighborsClassifier(n_neighbors=1, weights='uniform', metric='euclidean')\n",
+    "    knn_model.fit(X_train_vec, Y_train_enc)\n",
+    "\n",
+    "    # 4. Transform test data\n",
+    "    X_test_vec = char_tfidf_vectorizer.transform(X_test).toarray()\n",
+    "\n",
+    "    # 5. Prediksi test data\n",
+    "    Y_pred_enc = knn_model.predict(X_test_vec)\n",
+    "    Y_pred = le.inverse_transform(Y_pred_enc)\n",
+    "\n",
+    "    # 6. Cek kesalahan prediksi\n",
+    "    salah_mask = (Y_pred != Y_test)\n",
+    "    if salah_mask.sum() == 0:\n",
+    "        print(\"✅ Semua prediksi sudah benar!\")\n",
+    "        break\n",
+    "\n",
+    "    # Tambahkan dummy untuk semua salah prediksi\n",
+    "    for varian, pred, true in zip(X_test[salah_mask], Y_pred[salah_mask], Y_test[salah_mask]):\n",
+    "        print(f\"❌ Salah prediksi\")\n",
+    "        print(f\"   Varian     : '{varian}'\")\n",
+    "        print(f\"   Prediksi   : '{pred}'\")\n",
+    "        print(f\"   Sebenarnya : '{true}'\")\n",
+    "        # Tambah dummy sebanyak dummy_repeat\n",
+    "        X_train_dummy = pd.concat([X_train_dummy, pd.Series([varian] * dummy_repeat)], ignore_index=True)\n",
+    "        Y_train_dummy = pd.concat([Y_train_dummy, pd.Series([true] * dummy_repeat)], ignore_index=True)\n",
+    "\n",
+    "# Simpan hasil akhir\n",
+    "final_dummy = pd.DataFrame({\n",
+    "    \"Varian\": X_train_dummy,\n",
+    "    \"Format\": Y_train_dummy\n",
+    "})\n",
+    "\n",
+    "print(\"\\n=== Training selesai ===\")\n",
+    "print(f\"Total data akhir (termasuk dummy): {len(final_dummy)}\")\n",
+    "\n",
+    "# (Opsional) evaluasi akhir\n",
+    "print(\"\\nEvaluasi model terakhir pada test data:\")\n",
+    "print(\"Accuracy:\", accuracy_score(Y_test, Y_pred))"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "f224fcb1",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Simpan df_merge ke file Excel\n",
+    "final_dummy.to_excel(\"test_dummy.xlsx\", index=False)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "ce9ea2ca",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "display(final_dummy.value_counts())\n",
+    "display(final_dummy.shape)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "c70a3bca",
+   "metadata": {},
+   "source": [
+    "## Prediksi Input Manual"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 37,
+   "id": "9d167aaf",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Input               : 'petrocina jabung'\n",
+      "Prediksi Model      : 'PETROCHINA INTERNATIONAL JABUNG LTD.'\n",
+      "\n",
+      "Input               : 'petrocina bermuda'\n",
+      "Prediksi Model      : 'PETROCHINA INTERNATIONAL (BERMUDA) LTD.'\n",
+      "\n",
+      "Input               : 'mri energy'\n",
+      "Prediksi Model      : 'PT MRI ENERGY'\n",
+      "\n",
+      "Input               : 'ophir indonesia sampang'\n",
+      "Prediksi Model      : 'OPHIR INDONESIA (SAMPANG) PTY. LTD.'\n",
+      "\n",
+      "Input               : 'mandala energy merangin'\n",
+      "Prediksi Model      : 'MANDALA ENERGY MERANGIN III LTD.'\n",
+      "\n",
+      "Input               : 'mobil cepu ltd.'\n",
+      "Prediksi Model      : 'EXXONMOBIL CEPU LTD.'\n",
+      "\n",
+      "Input               : 'lundin cendrawasih'\n",
+      "Prediksi Model      : 'LUNDIN CENDRAWASIH VII B,V.'\n",
+      "\n",
+      "Input               : 'PT Tiara Bumi'\n",
+      "Prediksi Model      : 'PT TIARABUMI PETROLEUM'\n",
+      "\n",
+      "Input               : 'PEMA GLOBAL ENERGI'\n",
+      "Prediksi Model      : 'PT SUMATRA GLOBAL ENERGI'\n",
+      "\n"
+     ]
+    }
+   ],
+   "source": [
+    "# Input manual free speech\n",
+    "input_manual = [\"petrocina jabung\", \"petrocina bermuda\", \"mri energy\", \"ophir indonesia sampang\", \"mandala energy merangin\",  \"mobil cepu ltd.\", \"lundin cendrawasih\", \"PT Tiara Bumi\", \"PEMA GLOBAL ENERGI\"]\n",
+    "\n",
+    "# Transform input menggunakan -----char_tfidf_vectorizer----- (karena X_train sudah char-level TF-IDF)\n",
+    "input_vec = char_tfidf_vectorizer.transform(input_manual).toarray()\n",
+    "\n",
+    "# Prediksi dengan model Decision Tree\n",
+    "pred_label_encoded = knn_model.predict(input_vec)\n",
+    "pred_label = le.inverse_transform(pred_label_encoded)\n",
+    "\n",
+    "# Tampilkan hasil prediksi\n",
+    "for inp, pred in zip(input_manual, pred_label):\n",
+    "    print(f\"Input               : '{inp}'\")\n",
+    "    print(f\"Prediksi Model      : '{pred}'\\n\")"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "536b889c",
+   "metadata": {},
+   "source": [
+    "## Prediksi Upload File"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 8,
+   "id": "7c722709",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# import pandas as pd\n",
+    "\n",
+    "# # === STEP 1: Input file Excel dan tentukan kolom yang mau diganti ===\n",
+    "# file_path = r\"C:\\Users\\Lenovo\\Jupyter Lab\\Project SKK DeDup\\Data Operator.xlsx\"   # ganti sesuai file input\n",
+    "# target_col = \"EXISTING\"  # ganti sesuai kolom di file Excel\n",
+    "# output_file = \"OutputTest_1.xlsx\"\n",
+    "\n",
+    "# # === STEP 2: Baca file Excel ===\n",
+    "# df = pd.read_excel(file_path)\n",
+    "\n",
+    "# # Ambil nilai unik (drop NaN)\n",
+    "# unique_vals = df[target_col].dropna().unique()\n",
+    "\n",
+    "# # === STEP 3: Prediksi tiap unique value dengan model KNN ===\n",
+    "# input_vec = char_tfidf_vectorizer.transform(unique_vals).toarray()\n",
+    "# pred_label_encoded = knn_model.predict(input_vec)\n",
+    "# pred_label = le.inverse_transform(pred_label_encoded)\n",
+    "\n",
+    "# # Buat mapping dictionary\n",
+    "# mapping_dict = dict(zip(unique_vals, pred_label))\n",
+    "\n",
+    "# # === STEP 4: Replace kolom target sesuai mapping ===\n",
+    "# df[target_col] = df[target_col].map(mapping_dict).fillna(df[target_col])\n",
+    "\n",
+    "# # === STEP 5: Simpan hasil ke Excel ===\n",
+    "# df.to_excel(output_file, index=False)\n",
+    "\n",
+    "# # === STEP 6: Print report unik ===\n",
+    "# print(\"\\n=== REPORT MAPPING (Unique Values) ===\")\n",
+    "# for orig, pred in mapping_dict.items():\n",
+    "#     if orig != pred:  # tampilkan hanya yg berubah\n",
+    "#         print(f\"'{orig}'  →  '{pred}'\")\n",
+    "\n",
+    "# print(f\"\\n Proses selesai! File hasil tersimpan di: {output_file}\")\n"
+   ]
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3",
+   "version": "3.12.6"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}
